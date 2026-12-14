@@ -1,0 +1,35 @@
+# Maintainer: SwiftTube Team
+pkgname=swifttube
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Reproductor moderno de YouTube Music y archivos locales con Rust y 0ms de espera"
+arch=('x86_64')
+url="https://github.com/swifttube"
+license=('MIT')
+depends=('webkit2gtk-4.1' 'gtk3' 'glib2' 'cairo' 'pango' 'hicolor-icon-theme')
+makedepends=('cargo' 'rust' 'nodejs' 'npm')
+provides=('swifttube')
+conflicts=('swifttube-bin')
+
+prepare() {
+  cd "$startdir/.."
+  if [ -f package.json ]; then
+    npm install --no-audit --no-fund
+  fi
+}
+
+build() {
+  cd "$startdir/.."
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR="$startdir/../target"
+  npx tauri build --no-bundle || cargo build --release
+}
+
+package() {
+  cd "$startdir/.."
+  install -Dm755 target/release/swifttube "$pkgdir/usr/bin/swifttube"
+  install -Dm644 arch-linux/swifttube.desktop "$pkgdir/usr/share/applications/swifttube.desktop"
+  install -Dm644 icons/icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/swifttube.png"
+  install -Dm644 icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/swifttube.png"
+  install -Dm644 icons/32x32.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/swifttube.png"
+}

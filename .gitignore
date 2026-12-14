@@ -1,0 +1,35 @@
+# Rust build output
+target/
+
+# Backups internos
+backup-*/
+
+# Notas internas de desarrollo
+REDISENO_MOCHY.md
+INSTRUCCIONES_LINUX_IA.md
+
+# AI tools
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.cursor/
+.cursorrules
+.windsurf/
+.windsurfrules
+.copilot/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Local config
+.env
+.env.*
+*.log

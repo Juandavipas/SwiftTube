@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=SwiftTube
+GenericName=Reproductor de Música
+Comment=Reproductor moderno de YouTube Music y local con 0ms de espera
+Exec=swifttube %U
+Icon=swifttube
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Player;Music;
+Keywords=Music;YouTube;Player;Audio;Streaming;
+StartupWMClass=swifttube
+MimeType=x-scheme-handler/swifttube;

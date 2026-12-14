@@ -1,0 +1,23 @@
+{
+  "productName": "SwiftTube Lite",
+  "identifier": "com.swifttube.lite",
+  "build": {
+    "frontendDist": "frontend-lite"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "SwiftTube Lite",
+        "width": 1180,
+        "height": 760,
+        "minWidth": 980,
+        "minHeight": 640,
+        "resizable": true,
+        "decorations": true,
+        "transparent": false,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --renderer-process-limit=1 --disable-background-networking"
+      }
+    ]
+  }
+}

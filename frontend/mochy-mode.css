@@ -1,0 +1,1026 @@
+/* ============================================================================
+   SwiftTube · "Modo Mochy" (laboratorio visual)
+   ----------------------------------------------------------------------------
+   Capa que se carga DESPUÉS de styles.css. No borra nada: sólo redibuja
+   barras, mini reproductor, apertura del now playing y karaoke.
+   Todo está bajo `body.mochy-mode`, así que se puede activar/desactivar
+   sin tocar app.js ni los visualizadores/Miku/Discord de SwiftTube.
+
+   Inspirado en la estética de Mochy Music (GPL-3.0, realidkroo/Mochy-Music).
+   Es una reimplementación en CSS/JS, no código copiado de Mochy.
+   ========================================================================== */
+
+:root {
+  /* El JS ajusta estos valores según la velocidad elegida (0.5x … 2x). */
+  --mochy-dur: 0.42s;
+  --mochy-dur-2: 0.65s;
+  --mochy-dur-3: 1.05s;
+  /* Valores del tag mochy-8.5.2: apertura spring(0.82, 230),
+     cambio de página tween(420, .4/0/.2/1), recentrado de letras 950ms. */
+  --mochy-recenter: 0.95s;
+  --mochy-page: 0.42s;
+  /* LyricsStagger.kt: ~55 ms por línea a 1x (tope 9 líneas). */
+  --mochy-stagger: calc(var(--mochy-dur) * 0.13);
+  --mochy-ease: cubic-bezier(0.22, 1.28, 0.36, 1); /* "spring" aproximado */
+  /* Valores REALES de Mochy Desktop alpha-1 (GPL-3.0, referencia visual):
+     styles.css:77 --ease-ios, app.js:17 IOS_EASE, app.js:4152 ease de cierre. */
+  --mochy-ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --mochy-ease-close: cubic-bezier(0.4, 0, 0.2, 1);
+  --mochy-ease-out: var(--mochy-ease-ios);
+  --mochy-ease-page: var(--mochy-ease-ios);
+  --mochy-ease-lyrics: cubic-bezier(0.42, 0, 0.16, 1);
+  /* glass: chrome #131313, hairline blanco al 5% (defaults 8.5.2) */
+  --mochy-glass: rgba(19, 19, 19, 0.58);
+  --mochy-stroke: rgba(255, 255, 255, 0.05);
+  --mochy-radius: 26px;
+  /* Una sola escala de redondeo para maqueta y renderer real. */
+  --mochy-r-pill: 999px;
+  --mochy-r-xl: 30px;
+  --mochy-r-lg: 24px;
+  --mochy-r-md: 18px;
+  --mochy-r-sm: 12px;
+  /* Una sola piel para TODOS los controles del Karaoke (pestañas, botones,
+     volumen, herramientas de letra y botones de conexión). */
+  --mochy-control-glass: rgba(255, 255, 255, 0.08);
+  --mochy-control-stroke: rgba(255, 255, 255, 0.14);
+  --mochy-control-shadow: 0 8px 26px -12px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  /* Superficie ÚNICA para topbar + rail + contenido (sin costuras). */
+  --mochy-surface: rgba(16, 17, 22, 0.52);
+  --mochy-surface-blur: 28px;
+  --mochy-surface-saturate: 150%;
+  --mochy-hairline: rgba(255, 255, 255, 0.04);
+  /* Fondo ambiental compartido por Karaoke y Musical: mismos valores.
+     --mochy-bg-solid es OPACO: nada de la app se transparente detrás.
+     --mochy-cover lo sincroniza mochy-polish.js con la carátula que suena. */
+  --mochy-bg-solid: #08090b;
+  --mochy-cover: none;
+  --mochy-bg-blur: 72px;
+  --mochy-bg-saturate: 128%;
+  --mochy-bg-brightness: 0.74;
+  --mochy-bg-scrim-a: rgba(8, 9, 13, 0.24);
+  --mochy-bg-scrim-b: rgba(8, 9, 13, 0.8);
+  --mochy-bg-tint: color-mix(in srgb, var(--accent, #6366f1) 12%, transparent);
+  /* Verde de acento: derivado de --accent pero siempre verde (evita el blanco). */
+  --mochy-accent-green: color-mix(in srgb, var(--accent, #4ade80) 25%, #22c55e);
+  /* Tiempos Mochy reales: app.js:4151-4170, styles.css:762-783 y 3022-3026. */
+  --mochy-t-open: 0.6s;          /* clip del reproductor al abrir, IOS_EASE */
+  --mochy-t-close: 0.36s;        /* cierre del reproductor, ease-close */
+  --mochy-t-rise: 0.46s;         /* contenido del reproductor al abrir */
+  --mochy-t-rise-out: 0.16s;     /* contenido del reproductor al cerrar */
+  --mochy-t-ambient: 0.48s;      /* canvas ambiental al abrir */
+  --mochy-t-ambient-out: 0.2s;   /* canvas ambiental al cerrar */
+  --mochy-t-view-in: 0.22s;      /* fundido de vista (0.4s en Mochy, comprimido) */
+  --mochy-t-hover: 0.16s;        /* hover de botones */
+  --mochy-t-rail: 0.5s;          /* rail lateral / pestañas */
+  --mochy-t-lyric: 0.35s;        /* transform y filter de la línea de letra */
+  --mochy-t-lyric-color: 0.3s;   /* color y opacidad de la línea de letra */
+  --mochy-t-word: 0.15s;         /* barrido de palabra cantada */
+  --mochy-stagger: 45ms;         /* app.js:4170: delay 150 + i * 45 ms */
+  --mochy-delay-header: 0.18s;   /* app.js:4168: topbar */
+  --mochy-delay-body: 0.15s;     /* app.js:4170: columnas */
+  --mochy-delay-ambient: 0.06s;  /* app.js:4167: canvas */
+  /* Tokens visuales Mochy: styles.css:48-82, 195-201, 280-287 y 3153. */
+  --mochy-player-bg: #08080a;
+  --mochy-text-2: rgba(255, 255, 255, 0.64);
+  --mochy-stroke-real: rgba(255, 255, 255, 0.09);
+  --mochy-hairline-real: rgba(255, 255, 255, 0.06);
+  --mochy-glass-bg: rgba(20, 20, 22, 0.62);
+  --mochy-glass-blur: 28px;
+  --mochy-glass-saturate: 180%;
+  --mochy-glass-stroke: rgba(255, 255, 255, 0.055);
+  --mochy-hover-glass: rgba(255, 255, 255, 0.14);
+  --mochy-r-sidebar: 20px;
+  --mochy-r-cover: 18px;
+  --mochy-ref-rail-w: 52px;      /* referencia Mochy; mi rail conserva 68px por los círculos de 44px */
+  --mochy-ref-rail-x: 10px;
+  --mochy-ref-corner-top: 12px;
+  --mochy-control-green: color-mix(in srgb, var(--mochy-accent-green) 40%, var(--mochy-control-glass));
+  --mochy-control-green-stroke: color-mix(in srgb, var(--mochy-accent-green) 50%, var(--mochy-control-stroke));
+  /* FUENTES DE APPLE MUSIC/MOCHY (alpha-1): fuentes redondeadas, sans, mono. */
+  --mochy-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  --mochy-font-rounded: "Inter", ui-rounded, "SF Pro Rounded", -apple-system, sans-serif;
+  --mochy-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --mochy-lyric-size: clamp(30px, 3.8vh, 40px);
+  --mochy-lyric-weight: 700;
+  --mochy-lyric-line-height: 1.6;
+  --mochy-lyric-blur: 1px;
+  --mochy-lyric-scale: 1.03;
+  --mochy-lyric-offset-y: -2px;
+  --mochy-lyric-past-opacity: 0.3;
+  --mochy-lyric-past-scale: 0.96;
+  --mochy-lyric-future-opacity: 0.3;
+  --mochy-lyric-future-scale: 0.99;
+  --mochy-lyric-active-text-shadow: 0 0 28px rgba(255, 255, 255, 0.35), 0 4px 16px rgba(0, 0, 0, 0.65);
+  --mochy-lyric-glow: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.08), transparent 70%);
+  --mochy-lyric-glow-radius: 20px;
+  --mochy-lyric-glow-inset: -8px -18px;
+}
+
+/* --------------------------------------------------------------------------
+   0. Botón de activación y panel rápido
+   -------------------------------------------------------------------------- */
+#btn-mochy-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 10px 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  transition: transform 0.18s var(--mochy-ease), background 0.2s ease,
+    color 0.2s ease, box-shadow 0.2s ease;
+}
+#btn-mochy-mode:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+body.mochy-mode #btn-mochy-mode {
+  color: #111318;
+  background: linear-gradient(135deg, #fff 0%, #dcd6ff 100%);
+  box-shadow: 0 0 22px rgba(190, 170, 255, 0.35);
+}
+.mochy-caret {
+  font-size: 15px;
+  line-height: 0;
+  opacity: 0.65;
+  padding: 0 1px 3px 2px;
+  cursor: pointer;
+}
+#mochy-panel {
+  position: fixed;
+  top: 52px;
+  right: 18px;
+  z-index: 3001;
+  width: 268px;
+  padding: 14px;
+  box-sizing: border-box;
+  border-radius: var(--mochy-r-lg);
+  border: 1px solid var(--mochy-stroke);
+  background: rgba(18, 19, 25, 0.86);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  display: none;
+}
+#mochy-panel.open {
+  display: block;
+  animation: mochyPopIn var(--mochy-dur) var(--mochy-ease) both;
+}
+#mochy-panel h4 {
+  margin: 0 0 10px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+.mochy-speed-row {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.mochy-speed-row button {
+  flex: 1;
+  padding: 6px 0;
+  border-radius: var(--mochy-r-sm);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.mochy-speed-row button.active {
+  background: #fff;
+  color: #111318;
+  border-color: #fff;
+}
+#mochy-panel p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.42);
+}
+@keyframes mochyPopIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* --------------------------------------------------------------------------
+   1. Barra superior + sidebar (estilo "frosted" de Mochy)
+   -------------------------------------------------------------------------- */
+body.mochy-mode .topbar {
+  margin: 0;
+  border-radius: 0 0 20px 20px;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 13, 18, 0.48) 0%,
+    rgba(12, 13, 18, 0.14) 100%
+  );
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: none;
+}
+/* La barra inferior del menú Mochy no debe tapar la última fila de canciones. */
+body.mochy-mode .content {
+  padding-bottom: 110px;
+}
+body.mochy-mode .topbar .search-wrap {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-radius var(--mochy-dur) var(--mochy-ease),
+    background var(--mochy-dur) ease, box-shadow var(--mochy-dur) ease;
+}
+body.mochy-mode .topbar .search-wrap:focus-within {
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.13);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
+}
+body.mochy-mode .sidebar {
+  background: linear-gradient(180deg, rgba(16, 17, 23, 0.58), rgba(16, 17, 23, 0.28));
+  backdrop-filter: blur(34px) saturate(150%);
+  -webkit-backdrop-filter: blur(34px) saturate(150%);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+body.mochy-mode .nav {
+  position: relative;
+}
+.mochy-nav-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 0;
+  height: 44px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.19), rgba(255, 255, 255, 0.09));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transform: translateY(var(--mochy-nav-y, 0px));
+  /* Mochy anima los bordes de la píldora con springs distintos
+     (damping .82, stiffness 700/320): transform rígido, alto más blando. */
+  transition: transform var(--mochy-dur) cubic-bezier(0.22, 1.4, 0.36, 1),
+    height var(--mochy-dur-2) cubic-bezier(0.22, 1.1, 0.36, 1);
+  pointer-events: none;
+}
+body.mochy-mode .nav-item {
+  position: relative;
+  z-index: 1;
+  border-radius: var(--mochy-r-md);
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: transform 0.2s var(--mochy-ease), color 0.2s ease;
+}
+body.mochy-mode .nav-item:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  transform: translateX(3px);
+}
+body.mochy-mode .nav-item.active {
+  color: #fff;
+}
+
+/* --------------------------------------------------------------------------
+   1b. Menú inferior estilo Mochy (barra stadium con píldora activa)
+   Cada botón llama al control original: no se pierde ninguna opción.
+   -------------------------------------------------------------------------- */
+#mochy-nav.mochy-nav {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--player-h, 96px) + 12px);
+  z-index: 190;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  border-radius: var(--mochy-r-pill);
+  border: 1px solid var(--mochy-stroke);
+  background: rgba(19, 19, 19, 0.62);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-app-region: no-drag;
+}
+body.mochy-mode #mochy-nav.mochy-nav {
+  display: flex;
+  animation: mochyPopIn var(--mochy-dur) var(--mochy-ease) both;
+}
+.mochy-nav-pill {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: var(--mochy-nav-w, 64px);
+  border-radius: var(--mochy-r-pill);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.09));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transform: translateX(var(--mochy-nav-x, 0px));
+  /* Mochy: bordes delantero/trasero con springs distintos (0.82/700 y 0.82/320) */
+  transition: transform var(--mochy-dur) cubic-bezier(0.22, 1.4, 0.36, 1),
+    width var(--mochy-dur-2) cubic-bezier(0.22, 1.1, 0.36, 1);
+  pointer-events: none;
+}
+.mochy-nav button {
+  position: relative;
+  z-index: 1;
+  width: 64px;
+  height: 52px;
+  padding: 0;
+  border: none;
+  border-radius: var(--mochy-r-pill);
+  background: transparent;
+  color: #fff;
+  display: grid;
+  grid-template-rows: 20px auto;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  opacity: 0.7;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  transition: opacity 0.2s ease, transform 0.2s var(--mochy-ease);
+}
+.mochy-nav button:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+.mochy-nav button.active {
+  opacity: 1;
+  transform: scale(1.04);
+}
+.mochy-nav button:active {
+  transform: scale(0.85);
+}
+.mochy-nav .mn-ico,
+.mochy-nav svg {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font-size: 18px;
+}
+.mochy-nav .mn-label {
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  opacity: 0.82;
+}
+
+/* --------------------------------------------------------------------------
+   2. Reproductor inferior: mismos botones y controles, ahora como tarjeta
+   flotante y translúcida (radio 20px), alineada con el rail de 64px.
+   -------------------------------------------------------------------------- */
+body.mochy-mode footer.player {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  width: auto;
+  height: calc(100% - 12px);
+  box-sizing: border-box;
+  margin: 0 16px 12px;
+  padding: 0 20px;
+  gap: 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(18, 19, 25, 0.48);
+  backdrop-filter: blur(30px) saturate(170%);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  box-shadow: 0 18px 50px -22px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: background var(--mochy-dur) ease, box-shadow var(--mochy-dur) ease;
+  animation: mochyPlayerIn var(--mochy-dur-2) var(--mochy-ease-out) both;
+}
+body.mochy-mode footer.player::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+body.is-playing.mochy-mode footer.player {
+  box-shadow: 0 18px 50px -22px rgba(0, 0, 0, 0.9),
+    0 -8px 26px -12px color-mix(in srgb, var(--accent, var(--dyn-c1, #9b8cff)) 36%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+body.mochy-mode footer.player:hover {
+  background: rgba(28, 28, 30, 0.56);
+}
+@keyframes mochyPlayerIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+body.mochy-mode .np-art-wrap,
+body.mochy-mode .np-art {
+  border-radius: var(--mochy-r-sm);
+}
+body.mochy-mode .np-art {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+body.mochy-mode .np-controls {
+  gap: 20px;
+}
+body.mochy-mode .ctrl.play {
+  width: 44px;
+  height: 44px;
+  background: var(--accent, #ffffff);
+  color: #111318;
+  transition: transform var(--mochy-dur) var(--mochy-ease),
+    box-shadow var(--mochy-dur) ease;
+}
+body.mochy-mode .ctrl.play:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent, #fff) 45%, transparent);
+}
+body.mochy-mode .np-progress {
+  max-width: 520px;
+}
+body.mochy-mode .bar {
+  height: 4px;
+  border-radius: var(--mochy-r-pill);
+  background: rgba(255, 255, 255, 0.12);
+}
+/* La barra blanca del original se vuelve el color de acento elegido en Ajustes */
+body.mochy-mode .bar-fill,
+body.mochy-mode #musical-progress-fill,
+body.mochy-mode #np-ov-volfill,
+body.mochy-mode #vol-fill {
+  background: linear-gradient(90deg,
+    var(--accent, var(--dyn-c1, #ffffff)),
+    color-mix(in srgb, var(--accent, var(--dyn-c1, #ffffff)) 62%, #ffffff));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, var(--dyn-c1, #fff)) 40%, transparent);
+}
+body.mochy-mode #musical-progress-thumb,
+body.mochy-mode .bar-fill::after {
+  background: var(--accent, #ffffff);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #fff) 55%, transparent);
+}
+/* Si no hay canción cargada, el relleno no debe dibujar nada */
+body.mochy-mode .bar-fill:not([style*="width"]) {
+  width: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. Apertura del Now Playing: la carátula "vuela" desde la píldora
+   (el elemento volador lo crea mochy-mode.js con Web Animations API)
+   -------------------------------------------------------------------------- */
+.mochy-cover-flight {
+  position: fixed;
+  z-index: 1200;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+  will-change: left, top, width, height, border-radius, opacity;
+}
+body.mochy-mode .np-root.open {
+  animation: mochyOverlayIn var(--mochy-dur) var(--mochy-ease-out) both;
+}
+body.mochy-mode .np-root.closing {
+  /* app.js quita .closing a los 280 ms: la animación nunca debe durar más,
+     si no se ve un corte al cerrar con velocidades lentas. */
+  animation-name: mochyOverlayOut;
+  animation-timing-function: ease-in;
+  animation-fill-mode: both;
+  animation-duration: min(calc(var(--mochy-dur) * 0.75), 0.28s);
+}
+/* app.js oculta la vista anterior a los 360 ms; el fundido termina antes
+   para que no se corte, incluso con la velocidad Mochy al 0.5×. */
+body.mochy-mode .np-view-container:not(.hidden) {
+  animation: mochyViewIn min(var(--mochy-page), 0.32s) var(--mochy-ease-out) both;
+}
+@keyframes mochyViewIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* OJO: no animar `filter` en todo el overlay: con backdrop-filter hijos
+   puede colgar el compositor en WebView2. El desenfoque se aplica sólo a
+   los hijos en mochyFadeUp, que es mucho más barato. */
+@keyframes mochyOverlayIn {
+  from { opacity: 0; transform: translateY(4%) scale(0.965); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes mochyOverlayOut {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.97); }
+}
+/* Escalonado suave del contenido (sólo mientras se abre) */
+body.mochy-mode .np-root.mochy-opening .np-global-header {
+  animation: mochyFadeDown var(--mochy-dur-2) var(--mochy-ease-out) both;
+}
+body.mochy-mode .np-root.mochy-opening .np-overlay-left > *:not(.np-mesh-bg) {
+  animation: mochyFadeUp var(--mochy-dur-2) var(--mochy-ease-out) both;
+  animation-delay: calc(var(--mochy-dur) * 0.35);
+}
+body.mochy-mode .np-root.mochy-opening .np-overlay-right {
+  animation: mochyFadeUp var(--mochy-dur-2) var(--mochy-ease-out) both;
+  animation-delay: calc(var(--mochy-dur) * 0.5);
+}
+@keyframes mochyFadeUp {
+  from { opacity: 0; transform: translateY(18px); filter: blur(5px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes mochyFadeDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Fondo ambiental: más limpio, con halos tipo Mochy (no tapa visualizadores) */
+body.mochy-mode .app-bg-layer {
+  filter: blur(calc(var(--bg-blur-menu, var(--bg-blur, 38px)) * 1.15)) saturate(190%) brightness(0.78);
+  transform: scale(1.9) translateZ(0);
+}
+body.mochy-mode .app-bg-glow {
+  filter: blur(70px);
+  opacity: 0.7;
+}
+body.mochy-mode .np-mesh-bg {
+  opacity: 0.92;
+}
+body.mochy-mode .np-bg-blur {
+  filter: blur(max(var(--bg-blur-viz, 56px), 56px)) saturate(185%) brightness(0.9);
+}
+body.mochy-mode .np-scrim {
+  background: radial-gradient(ellipse at 50% 30%, rgba(8, 9, 13, 0.08), rgba(8, 9, 13, 0.78) 100%);
+}
+
+/* --------------------------------------------------------------------------
+   4. Pestañas del overlay (Karaoke / Musical) y barra de letras/cola
+   -------------------------------------------------------------------------- */
+body.mochy-mode .global-view-toggle {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+}
+body.mochy-mode .view-toggle-btn,
+body.mochy-mode #btn-karaoke,
+body.mochy-mode #btn-musical {
+  transition: background var(--mochy-dur) var(--mochy-ease),
+    color 0.2s ease, transform var(--mochy-dur) var(--mochy-ease);
+}
+body.mochy-mode .view-toggle-btn.active,
+body.mochy-mode #btn-karaoke.active,
+body.mochy-mode #btn-musical.active {
+  transform: scale(1.03);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3), 0 0 18px rgba(255, 255, 255, 0.18);
+}
+/* Familia común: pestañas, controles, volumen y herramientas comparten el
+   MISMO fondo para que no se note un parche distinto entre ellos. */
+body.mochy-mode .np-tabs,
+body.mochy-mode .np-overlay-controls,
+body.mochy-mode .np-overlay-volume,
+body.mochy-mode .np-lyric-tools,
+body.mochy-mode .global-view-toggle,
+body.mochy-mode .visualizer-modes,
+body.mochy-mode #visualizer-modes {
+  background: var(--mochy-control-glass);
+  border-radius: var(--mochy-r-pill);
+  border: 1px solid var(--mochy-control-stroke);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  box-shadow: var(--mochy-control-shadow);
+}
+body.mochy-mode .np-tab.active,
+body.mochy-mode .view-toggle-btn.active,
+body.mochy-mode #btn-karaoke.active,
+body.mochy-mode #btn-musical.active,
+body.mochy-mode .mode-btn.btn-active,
+body.mochy-mode #visualizer-modes .mode-btn.btn-active {
+  background: color-mix(in srgb, var(--accent, #ffffff) 32%, rgba(255, 255, 255, 0.2)) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 4px 14px rgba(0, 0, 0, 0.28) !important;
+}
+/* El original usa #visualizer-modes .mode-btn.btn-active con !important;
+   hace falta el mismo ID en el selector para poder teñirlo de acento. */
+
+/* Controles al lado de la carátula: misma píldora que las letras. */
+body.mochy-mode .np-overlay-controls {
+  width: min(360px, 100%);
+  margin: 0 auto;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  justify-content: space-between;
+  border-radius: var(--mochy-r-pill);
+}
+body.mochy-mode .np-overlay-controls .ctrl {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 1px solid var(--mochy-control-stroke);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.82);
+}
+body.mochy-mode .np-overlay-controls .ctrl:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  transform: scale(1.06);
+}
+body.mochy-mode .np-overlay-controls .ctrl.play {
+  width: 50px;
+  height: 50px;
+  flex-basis: 50px;
+  border: none;
+  background: var(--accent, #ffffff);
+  color: #111318;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45),
+    0 0 26px color-mix(in srgb, var(--accent, #ffffff) 45%, transparent);
+}
+body.mochy-mode .np-overlay-controls .ctrl.play:hover {
+  background: var(--accent, #ffffff);
+  transform: scale(1.06);
+}
+
+/* Carátula del Karaoke con marco glass, sin cambiar su imagen ni su glow. */
+body.mochy-mode .np-overlay-art-wrap {
+  padding: 6px;
+  border-radius: var(--mochy-r-xl);
+  background: var(--mochy-control-glass);
+  border: 1px solid var(--mochy-control-stroke);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+body.mochy-mode .np-overlay-art {
+  border-radius: calc(var(--mochy-r-xl) - 8px);
+}
+
+/* Herramientas de letra y botón de "Ver en modo Musical": mismo look,
+   pero conservan sus IDs y sus handlers originales. */
+body.mochy-mode .ly-offset-group {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--mochy-control-stroke);
+}
+body.mochy-mode .ly-offset-val {
+  background: color-mix(in srgb, var(--accent, #ffffff) 22%, transparent);
+  color: #fff;
+}
+body.mochy-mode .ly-tool-btn:hover,
+body.mochy-mode .ly-tool-btn:focus-visible {
+  background: color-mix(in srgb, var(--accent, #ffffff) 24%, transparent);
+}
+body.mochy-mode .no-lyrics-card {
+  border-radius: 20px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.mochy-mode .no-lyrics-btn,
+body.mochy-mode .no-lyrics-plain-btn {
+  background: var(--mochy-control-glass);
+  border: 1px solid color-mix(in srgb, var(--accent, #ffffff) 45%, var(--mochy-control-stroke));
+  box-shadow: var(--mochy-control-shadow);
+  color: #fff;
+}
+body.mochy-mode .no-lyrics-btn:hover,
+body.mochy-mode .no-lyrics-plain-btn:hover {
+  background: color-mix(in srgb, var(--accent, #ffffff) 24%, var(--mochy-control-glass));
+}
+
+/* Conexión de cuenta / Discord: se conservan TODOS los botones y sus IDs;
+   sólo se integran en la misma familia glass. El !important es necesario
+   porque styles.css fuerza blanco/negro en .btn-primary y en los activos. */
+body.mochy-mode .btn-primary,
+body.mochy-mode .btn-ghost,
+body.mochy-mode #btn-empty-connect,
+body.mochy-mode #lg-connect-headers,
+body.mochy-mode .empty-state-actions .btn-primary,
+body.mochy-mode .empty-state-actions .btn-ghost {
+  border-radius: var(--mochy-r-pill) !important;
+  border-color: color-mix(in srgb, var(--accent, #ffffff) 38%, var(--mochy-control-stroke)) !important;
+  box-shadow: var(--mochy-control-shadow) !important;
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  transition: transform 0.18s var(--mochy-ease), background 0.18s ease;
+}
+body.mochy-mode .btn-primary:hover,
+body.mochy-mode #btn-empty-connect:hover {
+  transform: scale(1.03);
+}
+body.mochy-mode .btn-primary,
+body.mochy-mode #btn-empty-connect,
+body.mochy-mode .empty-state-actions .btn-primary {
+  background: var(--accent, #ffffff) !important;
+  color: #111318 !important;
+}
+body.mochy-mode .btn-ghost,
+body.mochy-mode #lg-connect-headers,
+body.mochy-mode .empty-state-actions .btn-ghost {
+  background: var(--mochy-control-glass) !important;
+  color: #fff !important;
+}
+body.mochy-mode .btn-ghost:hover,
+body.mochy-mode #lg-connect-headers:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+body.mochy-mode .library-connect-link,
+body.mochy-mode #link-library-connect {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: var(--mochy-r-pill);
+  background: var(--mochy-control-glass);
+  border: 1px solid color-mix(in srgb, var(--accent, #ffffff) 38%, var(--mochy-control-stroke));
+  box-shadow: var(--mochy-control-shadow);
+  color: #fff;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+body.mochy-mode .library-connect-link.warn,
+body.mochy-mode #link-library-connect.warn {
+  border-color: color-mix(in srgb, #fbbf24 55%, var(--mochy-control-stroke));
+  color: #ffe1a8;
+}
+
+/* Volumen del Karaoke: misma píldora glass que las pestañas/letras de Mochy,
+   centrada bajo la barra de progreso en vez de estirada de lado a lado. */
+body.mochy-mode .np-overlay-volume {
+  display: grid;
+  grid-template-columns: 1fr minmax(120px, 170px) 1fr;
+  align-items: center;
+  width: min(320px, 100%);
+  margin: 0 auto;
+  padding: 7px 12px;
+  box-sizing: border-box;
+  gap: 10px;
+  border-radius: var(--mochy-r-pill);
+}
+body.mochy-mode .np-overlay-volume .ctrl,
+body.mochy-mode .np-overlay-volume .ctrl.small {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.82);
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s var(--mochy-ease), background 0.2s ease, color 0.2s ease;
+}
+body.mochy-mode .np-overlay-volume .ctrl:hover {
+  transform: scale(1.08);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+body.mochy-mode .np-overlay-volume > .bar.vol {
+  grid-column: 2;
+  justify-self: center;
+  width: 100%;
+  max-width: 170px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: visible;
+}
+body.mochy-mode .np-overlay-volume > .ctrl:first-child { grid-column: 1; justify-self: start; }
+body.mochy-mode .np-overlay-volume > .ctrl:last-child { grid-column: 3; justify-self: end; }
+body.mochy-mode .np-overlay-volume .bar-fill::after {
+  width: 11px;
+  height: 11px;
+  right: -5px;
+  opacity: 0.9;
+}
+body.mochy-mode .np-overlay-art {
+  border-radius: calc(var(--mochy-r-xl) - 8px);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.95),
+    0 0 60px -12px color-mix(in srgb, var(--dyn-c1, #9b8cff) 45%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   5. Karaoke: movimiento de línea y relleno POR PALABRA
+   El JS escribe --mp (0%…100%) y --mpn (0…1) en cada `.w` usando el --lp que
+   ya calcula app.js. Valores de letras del tag 8.5.2:
+   activa 1 / escala 1.03 · próxima .3 / .99 · pasada .3 / .96 ·
+   recuadro 20px, resplandor contenido y letra más aireada ·
+   recentrado 950ms con cubic-bezier(.42,0,.16,1) · subida de palabra 3px.
+   -------------------------------------------------------------------------- */
+/* Colchón lateral para que el halo de la línea activa no se corte en el borde. */
+body.mochy-mode .np-lyrics-viewport {
+  padding-inline: 32px;
+  padding-block: 24px;
+}
+body.mochy-mode .np-lyrics {
+  padding-inline: 18px;
+  transition: transform var(--mochy-recenter) var(--mochy-ease-lyrics) !important;
+  font-family: var(--mochy-font-rounded);
+  font-size: var(--mochy-lyric-size);
+  font-weight: var(--mochy-lyric-weight);
+  line-height: var(--mochy-lyric-line-height);
+}
+body.mochy-mode .np-line {
+  position: relative;
+  isolation: isolate;
+  border-radius: 20px;
+  opacity: 0.3;
+  line-height: var(--mochy-lyric-line-height);
+  transform: scale(0.97);
+  transition: opacity 600ms ease,
+    color 600ms ease,
+    transform 600ms var(--mochy-ease),
+    filter 350ms ease;
+  font-family: var(--mochy-font-rounded);
+  font-size: var(--mochy-lyric-size);
+  font-weight: var(--mochy-lyric-weight);
+}
+body.mochy-mode .np-line.active {
+  opacity: 1;
+  color: #ffffff;
+  font-size: var(--mochy-lyric-size);
+  font-weight: var(--mochy-lyric-weight);
+  transform: translateY(var(--mochy-lyric-offset-y)) scale(var(--mochy-lyric-scale));
+  text-shadow: var(--mochy-lyric-active-text-shadow) !important;
+}
+body.mochy-mode .np-line.active::before {
+  content: "";
+  position: absolute;
+  inset: var(--mochy-lyric-glow-inset);
+  z-index: -1;
+  border-radius: var(--mochy-lyric-glow-radius);
+  background: var(--mochy-lyric-glow);
+  animation: mochyLineBreath calc(var(--mochy-dur) * 4) ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes mochyLineBreath {
+  from { opacity: 0.55; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1.03); }
+}
+body.mochy-mode .np-line.past {
+  opacity: var(--mochy-lyric-past-opacity);
+  filter: blur(var(--mochy-lyric-blur));
+  transform: translateY(-5px) scale(var(--mochy-lyric-past-scale));
+}
+body.mochy-mode .np-line.future {
+  opacity: var(--mochy-lyric-future-opacity);
+  filter: blur(calc(var(--mochy-lyric-blur) * 0.5));
+  transform: translateY(4px) scale(var(--mochy-lyric-future-scale));
+}
+body.mochy-mode .np-line .w {
+  display: inline-block;
+  /* Mochy: barrido de gradiente 150ms lineal; aquí color-mix + subida 3px */
+  color: color-mix(in srgb, #ffffff var(--mp, 0%), rgba(255, 255, 255, 0.38));
+  transform: translateY(calc(3px * (1 - var(--mpn, 0)))) scale(calc(1 + 0.075 * var(--mpn, 0)));
+  text-shadow: none;
+  transition: color 0.15s linear, transform 0.2s ease, text-shadow 0.15s ease;
+}
+/* La maqueta marca palabras cantadas con .sung; en modo Mochy el barrido
+   continuo manda, para que no haya saltos de color entre palabras. */
+body.mochy-mode .np-line .w.sung {
+  color: inherit;
+  opacity: 1;
+}
+body.mochy-mode .np-line.active .w {
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.38);
+}
+/* Letra no sincronizada: misma lectura aireada, sin barrido ni halo de línea activa */
+body.mochy-mode .np-lyrics.unsynced .np-line {
+  opacity: 1;
+  color: #ffffff;
+  transform: none;
+  font-family: var(--mochy-font-rounded);
+}
+body.mochy-mode .np-lyrics.unsynced .np-line.active::before {
+  display: none;
+}
+body.mochy-mode .np-lyrics.unsynced .np-line .w {
+  color: #ffffff;
+  opacity: 1;
+  transform: none;
+  text-shadow: none;
+  font-family: var(--mochy-font-rounded);
+}
+/* Botones de letra: mostrar controles de desfase en pills glass */
+body.mochy-mode .ly-offset-group {
+  display: flex !important;
+  gap: 8px;
+  padding: 8px;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  margin-top: 12px;
+}
+body.mochy-mode #ly-offset,
+body.mochy-mode #ly-minus,
+body.mochy-mode #ly-plus {
+  display: inline-flex !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 12px;
+  transition: all 0.2s ease;
+}
+body.mochy-mode #ly-offset:hover,
+body.mochy-mode #ly-minus:hover,
+body.mochy-mode #ly-plus:hover {
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+/* Botones de letra: solo la pestaña Letra visible */
+body.mochy-mode #tab-lyrics {
+  display: inline-flex !important;
+  opacity: 1 !important;
+}
+body.mochy-mode #tab-queue {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* Las notas de "solo instrumental" también siguen el barrido */
+body.mochy-mode .np-inst-pill {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+body.mochy-mode .np-line.anim {
+  animation: mochyLineArrive calc(var(--mochy-dur) * 1.5) var(--mochy-ease-out) both;
+}
+@keyframes mochyLineArrive {
+  from { opacity: 0; transform: translateY(22px) scale(0.96); filter: blur(4px); }
+}
+
+/* --------------------------------------------------------------------------
+   5b. Tu anime reactivo (Miku): se conserva la animación y el audio-reactor;
+   sólo se le da un halo glass para que encaje con el estilo Mochy.
+   -------------------------------------------------------------------------- */
+body.mochy-mode .np-dance,
+body.mochy-mode .musical-miku-wrap {
+  isolation: isolate;
+}
+body.mochy-mode .np-dance::before,
+body.mochy-mode .musical-miku-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -12% -18%;
+  z-index: -1;
+  border-radius: var(--mochy-r-xl);
+  background: radial-gradient(ellipse at center,
+    color-mix(in srgb, var(--accent, #9b8cff) 24%, transparent), transparent 72%);
+  filter: blur(18px);
+  opacity: 0.75;
+  pointer-events: none;
+  animation: mochyLineBreath calc(var(--mochy-dur) * 5) ease-in-out infinite alternate;
+}
+
+/* --------------------------------------------------------------------------
+   6. Vista Musical: se deja el canvas y a Miku intactos, sólo se afina el dock
+   -------------------------------------------------------------------------- */
+body.mochy-mode .musical-dock .glass-card,
+body.mochy-mode .glass-card {
+  border-radius: var(--mochy-r-xl);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(34px) saturate(180%);
+  -webkit-backdrop-filter: blur(34px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+body.mochy-mode .musical-art-container {
+  border-radius: 22px !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. Accesibilidad / rendimiento
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  body.mochy-mode *,
+  body.mochy-mode *::before,
+  body.mochy-mode *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

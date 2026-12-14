@@ -1,0 +1,130 @@
+/* ==========================================================================
+   SwiftTube · Extras: botones del reproductor, temporizador, mini reproductor,
+   Recientes, atajos y sección Reproducción. Usa el color de cada tema
+   (--t-accent) y funciona en Original, Mochy y Hatsune Miku.
+   ========================================================================== */
+body { --st-acc: var(--t-accent, #fff); --st-ink: var(--t-ink, #111); }
+
+/* ---- Botones luna y mini en la barra del reproductor ---- */
+.st-foot { position: relative; display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; }
+.st-foot-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 34px; min-width: 34px; padding: 0 8px; border-radius: 9999px;
+  border: 0; background: transparent; color: rgba(255, 255, 255, .72); cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.st-foot-btn:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+.st-foot-btn.on { color: var(--st-acc); background: color-mix(in srgb, var(--st-acc) 14%, transparent); }
+.st-sleep-left { font-size: 11.5px; font-weight: 700; display: none; white-space: nowrap; }
+.st-foot-btn.on .st-sleep-left { display: inline; }
+.st-sleep-menu {
+  position: fixed; right: 16px; bottom: 110px; z-index: 9100; min-width: 210px;
+  padding: 6px; border-radius: 16px; background: rgba(20, 21, 26, .98);
+  border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .8);
+  opacity: 0; translate: 0 6px; pointer-events: none; transition: opacity .16s ease, translate .2s cubic-bezier(.22, 1, .36, 1);
+}
+.st-sleep-menu.open { opacity: 1; translate: 0 0; pointer-events: auto; }
+.st-sleep-h { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .5); padding: 6px 10px 4px; }
+.st-sleep-opt {
+  display: block; width: 100%; text-align: left; padding: 9px 10px; border-radius: 10px; border: 0;
+  background: transparent; color: #fff; font-size: 13px; cursor: pointer;
+}
+.st-sleep-opt:hover { background: rgba(255, 255, 255, .07); }
+.st-sleep-opt.active { background: color-mix(in srgb, var(--st-acc) 16%, transparent); color: var(--st-acc); font-weight: 700; }
+
+/* ---- Aviso flotante ---- */
+.st-toast {
+  position: fixed; left: 50%; bottom: 118px; z-index: 9000; translate: -50% 10px; opacity: 0;
+  padding: 10px 16px; border-radius: 9999px; font-size: 13px; font-weight: 600; color: #fff;
+  background: rgba(20, 21, 26, .96); border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, .8); pointer-events: none;
+  transition: opacity .2s ease, translate .25s cubic-bezier(.22, 1, .36, 1);
+}
+.st-toast.show { opacity: 1; translate: -50% 0; }
+
+/* ---- Recientes en Top música ---- */
+.st-seg {
+  display: inline-flex; margin-left: auto; padding: 3px; gap: 2px; border-radius: 9999px;
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08);
+}
+#view-home .pl-toolbar { display: flex; align-items: center; gap: 8px; }
+.st-seg button {
+  border: 0; background: transparent; color: rgba(255, 255, 255, .7); cursor: pointer;
+  padding: 6px 14px; border-radius: 9999px; font-size: 12.5px; font-weight: 600;
+  transition: background .15s ease, color .15s ease;
+}
+.st-seg button:hover { color: #fff; }
+.st-seg button.active { background: var(--st-acc); color: var(--st-ink); }
+#home-tracks.st-recent .track-plays { display: none !important; }
+
+/* ---- Atajos de teclado ---- */
+.st-keys {
+  position: fixed; inset: 0; z-index: 9500; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .55); opacity: 0; pointer-events: none; transition: opacity .18s ease;
+}
+.st-keys.open { opacity: 1; pointer-events: auto; }
+.st-keys-card {
+  width: min(460px, calc(100vw - 40px)); max-height: calc(100vh - 60px); overflow: auto;
+  padding: 18px 18px 12px; border-radius: 22px; background: #15161b; border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .9); scale: .97; transition: scale .22s cubic-bezier(.22, 1, .36, 1);
+}
+.st-keys.open .st-keys-card { scale: 1; }
+.st-keys-h { display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 800; color: #fff; margin-bottom: 10px; }
+.st-keys-x { border: 0; background: rgba(255, 255, 255, .08); color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+.st-keys-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 2px; border-top: 1px solid rgba(255, 255, 255, .06); font-size: 13px; color: rgba(255, 255, 255, .78); }
+.st-keys-row kbd {
+  font-family: inherit; font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap;
+  padding: 4px 9px; border-radius: 8px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14);
+}
+
+/* ---- Sección Reproducción (Configuración) ---- */
+.st-play-cfg .st-cfg-h {
+  font-size: 11.5px !important; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: rgba(255, 255, 255, .55) !important; margin: 0 0 12px !important; border: 0 !important; padding: 0 !important;
+}
+.st-eq-row { display: grid; grid-template-columns: 64px 1fr 56px; align-items: center; gap: 12px; font-size: 12.5px; color: rgba(255, 255, 255, .8); }
+.st-eq-row input[type="range"] { width: 100%; }
+.st-eq-row b { text-align: right; font-size: 12px; color: #fff; font-variant-numeric: tabular-nums; }
+.st-eq-presets, .st-fade-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---- Mini reproductor ---- */
+.st-mini-exit, .st-mini-drag { display: none; }
+body.st-mini { grid-template-rows: 0 0 1fr !important; overflow: hidden !important; }
+body.st-mini .topbar,
+body.st-mini .sidebar,
+body.st-mini .layout > :not(footer),
+body.st-mini .content,
+body.st-mini #np-root,
+body.st-mini .mochy-nav,
+body.st-mini #results { display: none !important; }
+body.st-mini footer.player {
+  position: fixed !important; inset: 6px !important; margin: 0 !important; z-index: 50;
+  width: auto !important; height: auto !important; min-height: 0 !important;
+  display: grid !important; grid-template-columns: auto 1fr !important; grid-template-rows: auto auto !important;
+  column-gap: 12px !important; row-gap: 4px !important; align-items: center !important;
+  padding: 10px 44px 10px 10px !important; border-radius: 18px !important;
+  animation: none !important; translate: none !important;
+}
+body.st-mini.st-mini footer.player .np-left { display: flex !important; align-items: center; gap: 10px; grid-column: 1 / 3; grid-row: 1; min-width: 0 !important; width: auto !important; max-width: none !important; }
+body.st-mini.st-mini footer.player .np-left .np-meta { display: block !important; overflow: hidden; }
+body.st-mini.st-mini footer.player .np-left .np-title, body.st-mini.st-mini footer.player .np-left .np-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.st-mini footer.player .np-left .np-art-wrap { width: 46px !important; height: 46px !important; flex: 0 0 46px !important; pointer-events: none; }
+body.st-mini footer.player .np-left .np-meta { min-width: 0 !important; max-width: none !important; }
+body.st-mini.st-mini footer.player .np-center { display: flex !important; justify-content: center; grid-column: 1 / 3; grid-row: 2; width: 100% !important; min-width: 0 !important; }
+body.st-mini footer.player .np-center .np-controls { gap: 4px !important; }
+body.st-mini footer.player .np-right,
+body.st-mini.st-mini footer.player .np-dl-btn,
+body.st-mini.st-mini footer.player #btn-np-dl { display: none !important; }
+body.st-mini footer.player .np-center .np-progress { display: none !important; }
+body.st-mini .st-mini-exit {
+  display: inline-flex; position: absolute; top: 8px; right: 8px; z-index: 3;
+  width: 28px; height: 28px; align-items: center; justify-content: center; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .08); color: #fff; cursor: pointer;
+}
+body.st-mini .st-mini-exit:hover { background: rgba(255, 255, 255, .16); }
+/* La franja de arriba y los huecos de la tarjeta sirven para mover la ventana */
+body.st-mini .st-mini-drag { display: block; position: absolute; inset: 0 40px auto 0; height: 100%; z-index: 0; }
+body.st-mini footer.player > :not(.st-mini-drag):not(.st-mini-exit) { position: relative; z-index: 1; }
+body.st-mini .np-left, body.st-mini .np-center { pointer-events: none; }
+body.st-mini .np-left *, body.st-mini .np-center button, body.st-mini .np-center .np-controls { pointer-events: auto; }
+body.st-mini .np-left .np-meta, body.st-mini .np-left .np-meta * { pointer-events: none; }

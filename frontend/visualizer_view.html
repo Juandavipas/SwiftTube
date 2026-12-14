@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizador Minimalista de Barras</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; margin: 0; padding: 0; overflow: hidden; background-color: #0d0b08; }
+        #visualizer-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; background: radial-gradient(circle at center, #1f1810 0%, #0d0b08 100%); }
+        .glass-card { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+    </style>
+</head>
+<body class="w-screen h-screen relative overflow-hidden text-white">
+
+    <div id="visualizer-container"><canvas id="audio-canvas"></canvas></div>
+
+    <header class="absolute top-0 left-0 w-full p-6 flex justify-between items-center z-30">
+        <!-- El botón cerrar queda a tu discreción según la UI general -->
+        <button class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center backdrop-blur-md transition-colors border border-white/5">
+            <svg class="w-5 h-5 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+        <div class="flex gap-1 bg-white/5 backdrop-blur-xl rounded-full p-1 border border-white/10 shadow-lg">
+            <button class="px-5 py-1.5 rounded-full bg-white text-black text-sm font-semibold shadow-sm transition-transform active:scale-95">Barras</button>
+            <button class="px-5 py-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10 text-sm font-medium transition-colors">Olas</button>
+            <button class="px-5 py-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10 text-sm font-medium transition-colors">Anillo</button>
+            <button class="px-5 py-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10 text-sm font-medium transition-colors">Partículas</button>
+            <button class="px-5 py-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10 text-sm font-medium transition-colors">Pulso</button>
+            <button class="px-5 py-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10 text-sm font-medium transition-colors">Apagado</button>
+        </div>
+    </header>
+
+    <main class="absolute bottom-0 left-0 w-full h-full pointer-events-none z-20">
+        <div class="absolute bottom-10 left-10 pointer-events-auto">
+            <div class="glass-card rounded-[2rem] p-6 flex flex-row items-center gap-6 w-[550px] transition-transform duration-500 hover:scale-[1.01]">
+                <div class="relative w-36 h-36 rounded-2xl overflow-hidden shadow-2xl flex-shrink-0 bg-white/5 border border-white/10">
+                    <img src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=400&h=400&auto=format&fit=crop" alt="Carátula" class="w-full h-full object-cover">
+                </div>
+                <div class="flex-1 flex flex-col justify-center text-left w-full pr-2">
+                    <h1 class="text-2xl font-bold text-white mb-1 tracking-tight drop-shadow-md">El Perdedor</h1>
+                    <h2 class="text-sm text-gray-300 font-medium tracking-wide mb-5">Maluma</h2>
+                    <div class="w-full flex items-center gap-3 mb-5">
+                        <span class="text-[11px] text-white/60 font-medium w-8">0:46</span>
+                        <div class="flex-1 h-1 bg-white/20 rounded-full relative cursor-pointer group">
+                            <div class="absolute top-0 left-0 h-full bg-white rounded-full w-[20%] shadow-[0_0_8px_rgba(255,255,255,0.6)]"></div>
+                            <div class="absolute top-1/2 left-[20%] -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 bg-white rounded-full shadow-md"></div>
+                        </div>
+                        <span class="text-[11px] text-white/60 font-medium w-8 text-right">3:27</span>
+                    </div>
+                    <div class="flex items-center gap-6 justify-start w-full">
+                        <button class="text-white/60 hover:text-white transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg></button>
+                        <button class="text-white/60 hover:text-white transition-colors"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M11 11.25V7L4 12l7 5v-4.25c3.73 0 7 2.24 7 6.25 0-1.41-.6-2.91-1.66-4.14C15.02 12.08 13.14 11.25 11 11.25z"/></svg></button>
+                        <button class="w-12 h-12 bg-white hover:bg-gray-200 text-black rounded-full flex items-center justify-center shadow-[0_0_15px_rgba(255,255,255,0.3)] transition-transform hover:scale-105 active:scale-95"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></button>
+                        <button class="text-white/60 hover:text-white transition-colors"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M13 11.25V7l7 5-7 5v-4.25c-3.73 0-7 2.24-7 6.25 0-1.41.6-2.91 1.66-4.14C8.98 12.08 10.86 11.25 13 11.25z"/></svg></button>
+                        <button class="text-white/60 hover:text-white transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg></button>
+                        <div class="flex items-center gap-2 ml-4">
+                            <svg class="w-4 h-4 text-white/60" fill="currentColor" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                            <div class="w-16 h-1 bg-white/20 rounded-full relative"><div class="absolute top-0 left-0 h-full bg-white rounded-full w-2/3"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="absolute bottom-12 right-20 pointer-events-auto">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Chibi_illustration.png/320px-Chibi_illustration.png" alt="Mona China" class="w-32 h-auto opacity-90 drop-shadow-2xl animate-float cursor-pointer hover:opacity-100 transition-opacity">
+        </div>
+    </main>
+
+    <script>
+        const canvas = document.getElementById('audio-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height, time = 0, currentMode = 'barras';
+
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const modeButtons = document.querySelectorAll('header div.flex.gap-1 button');
+        const activeClass = "px-5 py-1.5 rounded-full bg-white text-black text-sm font-semibold shadow-sm transition-transform active:scale-95";
+        const inactiveClass = "px-5 py-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10 text-sm font-medium transition-colors";
+
+        modeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modeButtons.forEach(b => b.className = inactiveClass);
+                btn.className = activeClass;
+                const text = btn.innerText.toLowerCase();
+                if (text.includes('barra')) currentMode = 'barras';
+                else if (text.includes('ola')) currentMode = 'olas';
+                else if (text.includes('anillo')) currentMode = 'anillo';
+                else if (text.includes('part')) currentMode = 'particulas';
+                else if (text.includes('pulso')) currentMode = 'pulso';
+                else currentMode = 'apagado';
+            });
+        });
+
+        let dynamicBarData = [];
+        const particlesList = Array.from({length: 120}, () => ({ x: Math.random(), y: Math.random(), speed: Math.random() * 0.002 + 0.001, size: Math.random() * 2.5 + 1, offset: Math.random() * Math.PI * 2 }));
+
+        function drawBars(react) {
+            ctx.save();
+            const count = Math.max(60, Math.min(130, Math.floor(width / 16)));
+            const step = width / count;
+            const barWidth = Math.max(3, step * 0.52);
+
+            ctx.lineCap = 'round'; ctx.shadowBlur = 20; ctx.shadowColor = 'rgba(218, 165, 32, 0.35)'; ctx.strokeStyle = 'rgba(184, 134, 11, 0.65)'; ctx.lineWidth = barWidth;
+            if (dynamicBarData.length !== count) {
+                dynamicBarData = Array.from({length: count}, (_, i) => ({ targetHeight: 0, currentHeight: 0, phase: (i / count) * Math.PI * 2 }));
+            }
+            const centerY = height / 2;
+            for (let i = 0; i < count; i++) {
+                const data = dynamicBarData[i], dist = Math.abs(i - (count / 2)) / (count / 2);
+                let mathNoise = Math.sin(time * 2 + data.phase) * Math.cos(time * 1.5 + data.phase * 2) * Math.sin(time * 0.5 + i);
+                if (Math.random() > 0.95) data.targetHeight = Math.random() * (height * 0.5) + 50; 
+                else data.targetHeight = Math.abs(mathNoise) * (height * 0.6) * (1.1 - dist * 0.3) + 20;
+                data.targetHeight += react * 60;
+                data.currentHeight += (data.targetHeight - data.currentHeight) * 0.16;
+                const x = (i + 0.5) * step;
+                ctx.beginPath(); ctx.moveTo(x, centerY - (data.currentHeight / 2)); ctx.lineTo(x, centerY + (data.currentHeight / 2)); ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawWaves(react) {
+            ctx.save();
+            for (let w = 0; w < 4; w++) {
+                ctx.beginPath(); ctx.moveTo(0, height);
+                for (let x = 0; x <= width; x += 15) {
+                    let freq = 0.002 + w * 0.001, amp = 80 + react * 120 + (4 - w) * 20, phaseOffset = time * (1 + w * 0.3);
+                    ctx.lineTo(x, height / 2 + 100 + Math.sin(x * freq + phaseOffset) * amp);
+                }
+                ctx.lineTo(width, height);
+                ctx.fillStyle = `rgba(218, 165, 32, ${0.05 + w * 0.03})`; ctx.fill();
+                ctx.strokeStyle = `rgba(218, 165, 32, ${0.2 + w * 0.1})`; ctx.lineWidth = 2; ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawRing(react) {
+            ctx.save();
+            const cx = width / 2, cy = height / 2, radius = Math.min(width, height) * 0.2;
+            ctx.translate(cx, cy);
+            let gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.5);
+            gradient.addColorStop(0, `rgba(255, 215, 0, ${0.1 + react * 0.15})`); gradient.addColorStop(1, 'transparent');
+            ctx.fillStyle = gradient; ctx.beginPath(); ctx.arc(0, 0, radius * 1.5, 0, Math.PI * 2); ctx.fill();
+            ctx.rotate(time * 0.15);
+            ctx.lineWidth = 4; ctx.lineCap = 'round';
+            for (let i = 0; i < 100; i++) {
+                let angle = (i / 100) * Math.PI * 2;
+                let freqNoise = Math.sin(angle * 6 + time * 4) * Math.cos(angle * 3 + time * 2);
+                let barLen = 10 + Math.abs(freqNoise) * 80 * (0.5 + react * 1.5);
+                ctx.strokeStyle = `rgba(218, 165, 32, ${0.4 + (barLen/100) * 0.6})`; ctx.shadowBlur = 15; ctx.shadowColor = 'rgba(218, 165, 32, 0.4)';
+                ctx.beginPath(); ctx.moveTo(Math.cos(angle) * radius, Math.sin(angle) * radius); ctx.lineTo(Math.cos(angle) * (radius + barLen), Math.sin(angle) * (radius + barLen)); ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawParticles(react) {
+            ctx.save(); ctx.fillStyle = 'rgba(255, 215, 0, 0.8)'; ctx.shadowBlur = 15;
+            particlesList.forEach(p => {
+                p.y -= p.speed * (1 + react * 8); 
+                if (p.y < 0) { p.y = 1; p.x = Math.random(); }
+                let px = p.x * width + Math.sin(p.offset + time) * 20, py = p.y * height, currentSize = p.size * (1 + react * 0.6);
+                ctx.shadowColor = `rgba(255, 215, 0, ${0.4 + react * 0.5})`;
+                ctx.beginPath(); ctx.arc(px, py, currentSize, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.restore();
+        }
+
+        function drawPulse(react) {
+            ctx.save();
+            const cy = height / 2; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(218, 165, 32, 0.9)'; ctx.shadowBlur = 20; ctx.shadowColor = 'rgba(218, 165, 32, 0.6)';
+            ctx.beginPath();
+            for (let x = 0; x < width; x += 5) {
+                let dist = Math.abs(x - width/2) / (width/2), envelope = Math.max(0, 1 - Math.pow(dist, 2));
+                let wave = Math.sin(x * 0.012 + time * 6) * Math.cos(x * 0.02 + time * 3), amp = 40 + react * 180;
+                let y = cy + wave * amp * envelope;
+                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke(); ctx.restore();
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            time += 0.02;
+            let fakeReactivity = Math.abs(Math.sin(time * 3) * Math.cos(time * 1.8));
+            switch(currentMode) {
+                case 'barras': drawBars(fakeReactivity); break;
+                case 'olas': drawWaves(fakeReactivity); break;
+                case 'anillo': drawRing(fakeReactivity); break;
+                case 'particulas': drawParticles(fakeReactivity); break;
+                case 'pulso': drawPulse(fakeReactivity); break;
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>

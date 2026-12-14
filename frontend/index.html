@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Evita que hosts de imágenes (Postimages, Imgur…) bloqueen por cabecera Referer -->
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self' local-audio: local-media: file: data: blob:; img-src 'self' https: http: data: blob: local-audio: local-media: file:; media-src 'self' https: http: blob: data: local-audio: local-media: file:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https: http: data: blob: local-audio: local-media: file:;" />
+  <title>SwiftTube</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Laboratorio Mochy: capa extra, se puede quitar sin romper el renderer -->
+  <link rel="stylesheet" href="mochy-mode.css" />
+  <!-- Mochy Polish: capa aditiva, se carga DESPUÉS de mochy-mode.css -->
+  <link rel="stylesheet" href="mochy-polish.css" />
+  <!-- Extras: ecualizador, fundido, temporizador, mini reproductor, Recientes y atajos -->
+  <link rel="stylesheet" href="st-extras.css" />
+</head>
+<body>
+  <!-- Arranque sin parpadeo: aplica el tema guardado (Mochy de serie) antes de pintar nada. -->
+  <script>
+    (function () {
+      var b = document.body;
+      try {
+        var s = localStorage, t = s.getItem("swifttube.theme2");
+        if (["original", "mochy", "miku"].indexOf(t) < 0) {
+          var o = s.getItem("swifttube.theme");
+          t = o === "crudo" ? "original" : o === "original" ? "mochy" : o === "miku" ? "miku" : "mochy";
+        }
+        s.setItem("swifttube.mochy.mode", t === "original" ? "0" : "1");
+        s.setItem("swifttube.mochy.miku", t === "miku" ? "1" : "0");
+        b.classList.add("st-ui", "mochy-cfg-ui", "st-theme-" + t);
+        if (t !== "original") b.classList.add("mochy-mode", "st-booting");
+        if (t === "miku") b.classList.add("mochy-miku");
+        if (s.getItem("swifttube.lite") === "1") b.classList.add("mochy-lite");
+      } catch (e) {}
+      // Seguro: pase lo que pase, la app se muestra
+      setTimeout(function () { b.classList.remove("st-booting"); }, 2600);
+    })();
+  </script>
+  <!-- Fondo dinámico adaptado a la portada de la canción actual -->
+  <div id="app-bg" class="app-bg" aria-hidden="true">
+    <div id="app-bg-layer-1" class="app-bg-layer active"></div>
+    <div id="app-bg-layer-2" class="app-bg-layer"></div>
+    <div class="app-bg-glow"></div>
+    <div class="app-bg-scrim"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/icon.png" class="brand-icon" alt="" />
+      <span class="brand-name">SwiftTube</span>
+    </div>
+    <div class="search-wrap">
+      <span class="search-ico" id="search-ico"></span>
+      <input id="search" type="text" placeholder="Busca canciones, artistas…" autocomplete="off" />
+      <div id="results" class="results hidden"></div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-account" class="icon-btn" title="Cuenta de YouTube Music"></button>
+      <button id="btn-settings" class="icon-btn" title="Ajustes"></button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <nav class="nav">
+        <button class="nav-item active" data-view="library" title="Mi música" aria-label="Mi música"><span class="ni-ico"></span><span>Mi música</span></button>
+        <button class="nav-item" data-view="home" title="Top música" aria-label="Top música"><span class="ni-ico"></span><span>Top música</span></button>
+        <button class="nav-item" data-view="downloads" title="Descargas" aria-label="Descargas"><span class="ni-ico"></span><span>Descargas</span><span class="nav-dl-badge" id="nav-dl-badge" style="display:none">0</span></button>
+      </nav>
+      <div class="side-head">
+        <span>Playlists</span>
+      </div>
+      <div id="playlists" class="playlists"></div>
+    </aside>
+
+    <main class="content">
+      <section id="view-library" class="view">
+        <h1 class="view-title">Mi música</h1>
+        <div class="tips-row">
+          <div class="fast-speed-banner">
+            <span class="fsb-icon" id="fsb-ico"></span>
+            <div class="fsb-content">
+              <div class="fsb-title">Modo rápido: reproducción instantánea</div>
+              <div class="fsb-desc">Las canciones <strong>descargadas</strong> suenan al momento, sin cargas ni cortes aunque tu conexión falle, y se guardan en máxima calidad (Opus/AAC). Abre una playlist y pulsa el botón de descarga, o descarga canciones sueltas desde el buscador.</div>
+              <div class="ptb-actions">
+                <button class="btn-ghost-sm" id="btn-tip-downloads" type="button" title="Ir a Descargas" onclick="var n=document.querySelector('.nav-item[data-view=downloads]'); if(n) n.click();">Ver mis descargas</button>
+              </div>
+            </div>
+          </div>
+          <div class="playlist-tip-banner" id="playlist-tip-banner">
+            <span class="ptb-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 6h13v2H3V6Zm0 5h13v2H3v-2Zm0 5h9v2H3v-2Zm15-1.5V8l5 3.25L18 14.5Z"/></svg></span>
+            <div class="ptb-content">
+              <div class="ptb-title">Organiza tus playlists en YouTube Music</div>
+              <div class="ptb-desc">Crear, renombrar o reordenar listas es más cómodo en <strong>YouTube Music</strong>. Conecta tu cuenta (botón Cuenta, abajo a la izquierda) y SwiftTube sincroniza tus cambios automáticamente.</div>
+              <div class="ptb-actions">
+                <button class="btn-ghost-sm" id="btn-open-ytm-home" type="button" title="Abrir YouTube Music">Abrir YouTube Music ↗</button>
+                <button class="btn-ghost-sm" id="btn-tip-account" type="button" title="Conectar cuenta" onclick="var a=document.getElementById('btn-account'); if(a) a.click();">Conectar cuenta</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="muted" id="library-msg"></p>
+        <div id="library-grid" class="grid"></div>
+      </section>
+      <section id="view-home" class="view hidden">
+        <div id="home-body"></div>
+      </section>
+      <section id="view-downloads" class="view hidden">
+        <div id="downloads-body"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="player glass-card">
+    <div class="np-left">
+      <div class="np-art-wrap" title="Abrir Now Playing">
+        <div class="np-glow"></div>
+        <img id="np-art" class="np-art" alt="" />
+      </div>
+      <div class="np-meta">
+        <div id="np-title" class="np-title">—</div>
+        <div id="np-artist" class="np-artist"></div>
+      </div>
+      <button id="btn-np-dl" class="ctrl small np-dl-btn" title="Descargar canción actual" style="display:none"></button>
+    </div>
+
+    <div class="np-center">
+      <div class="np-controls">
+        <button id="btn-shuffle" class="ctrl" title="Aleatorio"></button>
+        <button id="btn-prev" class="ctrl" title="Anterior"></button>
+        <button id="btn-play" class="ctrl play" title="Reproducir"></button>
+        <button id="btn-next" class="ctrl" title="Siguiente"></button>
+        <button id="btn-repeat" class="ctrl" title="Repetir"></button>
+      </div>
+      <div class="np-progress">
+        <span id="np-elapsed">0:00</span>
+        <div id="np-bar" class="bar"><div id="np-fill" class="bar-fill"></div></div>
+        <span id="np-total">0:00</span>
+      </div>
+    </div>
+
+    <div class="np-right">
+      <button id="btn-viz" class="ctrl viz-btn" title="Musical"></button>
+      <button id="btn-vol" class="ctrl small" title="Silenciar"></button>
+      <div id="vol-bar" class="bar vol"><div id="vol-fill" class="bar-fill"></div></div>
+    </div>
+
+    <audio id="audio" crossorigin="anonymous"></audio>
+  </footer>
+
+  <!-- overlay now playing -->
+  <div id="np-root" class="np-root">
+
+    <!-- ======================================================== -->
+    <!-- HEADER GLOBAL: Siempre visible en ambas vistas (Karaoke/Musical) -->
+    <!-- ======================================================== -->
+    <header id="np-global-header" class="np-global-header">
+      <div class="np-header-left">
+        <button id="np-global-close" class="global-close-btn" title="Cerrar (Esc)">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+        <!-- Toggle Karaoke / Musical -->
+        <div class="global-view-toggle">
+          <button id="btn-karaoke" class="view-toggle-btn active">Karaoke</button>
+          <button id="btn-musical" class="view-toggle-btn">Musical</button>
+        </div>
+      </div>
+
+      <div class="np-header-right">
+        <!-- Sub-menú de modos de visualizador (visible solo en vista Musical) -->
+        <div id="visualizer-modes" class="visualizer-modes hidden">
+          <button class="mode-btn btn-active" data-vmode="barras">Barras</button>
+          <button class="mode-btn" data-vmode="olas">Olas</button>
+          <button class="mode-btn" data-vmode="anillo">Anillo</button>
+          <button class="mode-btn" data-vmode="particulas">Partículas</button>
+          <button class="mode-btn" data-vmode="pulso">Pulso</button>
+          <button class="mode-btn" data-vmode="apagado">Apagado</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ======================================================== -->
+    <!-- CONTENEDOR 1: VISTA KARAOKE (Estado activo por defecto)  -->
+    <!-- Diseño original 100% intacto con personaje anime local  -->
+    <!-- ======================================================== -->
+    <div id="view-karaoke" class="np-view-container">
+      <div class="np-mesh-bg">
+        <div class="np-bg-blur"></div>
+        <div class="np-mesh-orb orb-1"></div>
+        <div class="np-mesh-orb orb-2"></div>
+        <div class="np-mesh-orb orb-3"></div>
+        <div class="np-mesh-orb orb-4"></div>
+      </div>
+      <div class="np-scrim"></div>
+
+      <div class="np-overlay-main">
+        <!-- Columna Izquierda: Carátula e información/controles -->
+        <div class="np-overlay-left">
+          <div class="np-overlay-art-wrap">
+            <div class="np-overlay-glow"></div>
+            <img id="np-overlay-art" class="np-overlay-art" alt="" />
+          </div>
+
+          <div class="np-overlay-info">
+            <div id="np-overlay-title" class="np-overlay-title">—</div>
+            <div id="np-overlay-artist" class="np-overlay-artist"></div>
+            <div id="np-overlay-album" class="np-overlay-album"></div>
+          </div>
+
+          <div class="np-overlay-progress">
+            <div class="np-overlay-times">
+              <span id="np-ov-elapsed">0:00</span>
+              <span id="np-ov-total">0:00</span>
+            </div>
+            <div id="np-ov-bar" class="bar"><div id="np-ov-fill" class="bar-fill"></div></div>
+          </div>
+
+          <div class="np-overlay-controls">
+            <button id="np-ov-shuffle" class="ctrl" title="Aleatorio"></button>
+            <button id="np-ov-prev" class="ctrl" title="Anterior"></button>
+            <button id="np-ov-play" class="ctrl play" title="Reproducir"></button>
+            <button id="np-ov-next" class="ctrl" title="Siguiente"></button>
+            <button id="np-ov-repeat" class="ctrl" title="Repetir"></button>
+          </div>
+
+          <div class="np-overlay-volume">
+            <button id="np-ov-vol" class="ctrl small" title="Silenciar"></button>
+            <div id="np-ov-volbar" class="bar vol"><div id="np-ov-volfill" class="bar-fill"></div></div>
+            <button id="np-ov-dl" class="ctrl small np-dl-btn" title="Descargar canción actual"></button>
+          </div>
+
+          <!-- Personaje animado original: centrado al pie del reproductor -->
+          <div id="np-overlay-miku-anim" class="np-dance" aria-hidden="true">
+            <div id="np-dance-sprite" class="np-dance-anim"></div>
+            <img id="np-dance-gif" class="np-dance-gif miku-character" alt="Miku" style="display:none" crossOrigin="anonymous" />
+            <canvas id="np-dance-freeze" class="np-dance-freeze" style="display:none"></canvas>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Pestañas (Letra / Cola), Letras sincronizadas y herramientas -->
+        <div class="np-overlay-right">
+          <div class="np-tabs">
+            <button id="tab-lyrics" class="np-tab active">Letra</button>
+            <button id="tab-queue" class="np-tab">Cola <span id="queue-count" class="np-badge">0</span></button>
+          </div>
+
+          <div class="np-lyrics-viewport">
+            <div id="np-lyrics" class="np-lyrics"><div class="np-none">Cargando letras…</div></div>
+          </div>
+          <div id="np-queue" class="np-queue hidden"></div>
+          <div id="np-lyric-tools" class="np-lyric-tools">
+            <button id="ly-reload" class="ly-tool-btn ly-reload-btn" title="Recargar letras">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z"/></svg>
+            </button>
+            <div class="ly-offset-group">
+              <button id="ly-minus" class="ly-tool-btn" title="Atrasar letra (-0.5s)">-0.5s</button>
+              <button id="ly-offset" class="ly-tool-btn ly-offset-val" title="Restablecer desfase (0.0s)">0.0s</button>
+              <button id="ly-plus" class="ly-tool-btn" title="Adelantar letra (+0.5s)">+0.5s</button>
+            </div>
+            <span id="ly-source" class="ly-source"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- CONTENEDOR 2: VISTA MUSICAL                              -->
+    <!-- Diseño horizontal con canvas reactivo y fondo dinámico    -->
+    <!-- ======================================================== -->
+    <div id="view-musical" class="np-view-container hidden">
+      <!-- Capa de fondo dinámico con la carátula de la canción -->
+      <div id="musical-bg" class="musical-bg"></div>
+      <div class="musical-glow"></div>
+
+      <!-- Contenedor del visualizador con backdrop-filter elegante -->
+      <div id="visualizer-container">
+        <canvas id="audio-canvas"></canvas>
+      </div>
+
+      <!-- El reproductor glassmorphism y Miku flotando exactamente a su derecha -->
+      <div class="musical-dock musical-player-wrap">
+        <div class="glass-card">
+          <div class="musical-art-container">
+            <img id="musical-art" src="" alt="Carátula">
+          </div>
+          <div class="musical-info-container">
+            <h1 id="musical-title">—</h1>
+            <h2 id="musical-artist">—</h2>
+            <div class="musical-progress-row">
+              <span id="musical-elapsed">0:00</span>
+              <div id="musical-progress-bar">
+                <div id="musical-progress-fill"></div>
+                <div id="musical-progress-thumb"></div>
+              </div>
+              <span id="musical-total">0:00</span>
+            </div>
+            <div class="musical-controls-row">
+              <button id="musical-btn-shuffle" class="musical-ctrl-btn" title="Aleatorio"></button>
+              <button id="musical-btn-prev" class="musical-ctrl-btn" title="Anterior"></button>
+              <button id="musical-btn-play" title="Reproducir/Pausar"></button>
+              <button id="musical-btn-next" class="musical-ctrl-btn" title="Siguiente"></button>
+              <button id="musical-btn-repeat" class="musical-ctrl-btn" title="Repetir"></button>
+              <div class="musical-vol-container">
+                <button id="musical-btn-vol" class="musical-ctrl-btn" title="Silenciar"></button>
+                <div id="musical-vol-bar">
+                  <div id="musical-vol-fill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Miku bailando exactamente a la derecha del widget reproductor -->
+        <div id="musical-miku-anim" class="musical-miku-wrap animate-float" aria-hidden="true">
+          <div id="musical-dance-sprite" class="np-dance-anim"></div>
+          <img id="musical-dance-gif" class="np-dance-gif miku-character" alt="Miku" style="display:none" crossOrigin="anonymous" />
+          <canvas id="musical-dance-freeze" class="np-dance-freeze" style="display:none"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- modal de cuenta y ajustes -->
+  <div id="acc-modal" class="modal-root">
+    <div class="modal">
+      <button id="modal-close-x" class="modal-close-x" title="Cerrar (Esc)" aria-label="Cerrar">&times;</button>
+      <div id="acc-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="build-flags.js"></script>
+  <script src="icons.js"></script>
+  <script src="spectrum.js"></script>
+  <script src="visualizer.js"></script>
+  <script src="lrc.js"></script>
+  <script src="omggif.js"></script>
+  <script src="tauri-api-shim.js"></script>
+  <script src="app.js"></script>
+  <!-- Laboratorio Mochy: va DESPUÉS de app.js, observa el DOM sin modificarlo -->
+  <script src="mochy-mode.js"></script>
+  <!-- Mochy Polish: additivo, va DESPUÉS de mochy-mode.js -->
+  <script src="mochy-polish.js"></script>
+  <script src="st-extras.js"></script>
+</body>
+</html>
