@@ -1,25 +1,37 @@
+<div align="center">
+
+<img src="icons/icon.png" alt="SwiftTube" width="110" />
+
 # SwiftTube
 
-Reproductor de YouTube Music para Windows — construido desde cero con Rust y Tauri v2.  
-Versión original de SwiftTube, más ligera que la variante basada en Mochy.
+**Tu música, a tu estilo — ligero y hecho en Rust.**
+
+Cliente no oficial de YouTube Music para Windows · Rust + Tauri v2
+
+[![Descargar](https://img.shields.io/badge/Descargar-Releases-ff5c8a?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Juandavipas/SwiftTube/releases)
+[![Licencia](https://img.shields.io/badge/Licencia-MIT-39c5bb?style=for-the-badge)](LICENSE)
+[![Rust](https://img.shields.io/badge/Rust-Tauri%20v2-d2b48c?style=for-the-badge&logo=rust&logoColor=white)](https://tauri.app)
+
+<img src="frontend/assets/miku_dance.webp" alt="Modo Miku bailando" width="380" />
+
+</div>
 
 ---
 
-## ¿Qué es?
+## Lo que te va a gustar
 
-SwiftTube es un cliente no oficial de YouTube Music hecho completamente por **[Juandavipas](https://github.com/Juandavipas)**.  
-El backend corre en Rust (Tauri v2) y el frontend usa el WebView del sistema — sin Electron, sin overhead.
+- 🎵 **YouTube Music sin anuncios** — escucha tu cuenta desde una app nativa, no una pestaña del navegador.
+- ⬇️ **Descargas con yt-dlp** — tus canciones para escuchar sin conexión, sin instalar Python.
+- 📝 **Letras sincronizadas** — letras LRC que siguen la canción.
+- 🎨 **Modo Miku y temas de anime** — personaliza la app con tu personaje favorito.
+- 🔐 **Inicia sesión fácil** — OAuth con Google (Device Flow), sin complicaciones.
+- 🎧 **Reproducción al instante** — servidor de audio interno con soporte Range/206 (cero latencia).
 
-## Características
+## ¿Por qué SwiftTube?
 
-- Reproducción de YouTube Music sin anuncios
-- Descarga de canciones con yt-dlp (sin Python)
-- Letras sincronizadas (LRC)
-- Biblioteca local de canciones descargadas
-- Servidor de audio interno con soporte Range/206 (cero latencia)
-- Discord Rich Presence
-- OAuth con Google (Device Flow — no necesita abrir navegador)
-- Modo Miku y temas de anime en el frontend
+SwiftTube es la **versión original**, hecha desde cero con **Rust + Tauri v2**: usa el WebView del sistema, así que no necesita Electron ni arrastra un navegador entero. Es súper ligera y va directa al grano.
+
+> ¿Buscas la versión con temas animados y todas las funciones nuevas? Prueba **[SwiftTube Mochy](https://github.com/Juandavipas/SwiftTube-Mochy)**.
 
 ## Stack técnico
 
@@ -45,10 +57,10 @@ cargo tauri build
 
 ## Configurar credenciales OAuth
 
-Para conectar con tu cuenta de YouTube Music necesitas credenciales propias de Google Cloud:
+Para conectar tu cuenta de YouTube Music necesitas credenciales propias de Google Cloud:
 
-1. Ve a [Google Cloud Console](https://console.cloud.google.com) → APIs & Services → Credentials
-2. Crea un OAuth 2.0 Client ID de tipo **"TV and Limited Input devices"**
+1. Ve a [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services** → **Credentials**
+2. Crea un **OAuth 2.0 Client ID** de tipo **"TV and Limited Input devices"**
 3. Guarda el resultado en `%APPDATA%\SwiftTube\oauth_config.json`:
 
 ```json
@@ -58,10 +70,16 @@ Para conectar con tu cuenta de YouTube Music necesitas credenciales propias de G
 }
 ```
 
+## Créditos
+
+Creado con cariño por **[Juandavipas](https://github.com/Juandavipas)**.
+
 ## Licencia
 
 MIT — ver [LICENSE](LICENSE).
 
 ---
 
-*Proyecto fan no oficial. No afiliado ni respaldado por YouTube ni Google.*
+<div align="center">
+<sub>Proyecto fan no oficial. No afiliado ni respaldado por YouTube ni Google.</sub>
+</div>
